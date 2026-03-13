@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI视觉生态：呼吸律动与形态演化版</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI视觉生态：色彩不重复版</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
@@ -15,17 +15,20 @@
             background: #000 !important; 
             font-family: 'Inter', system-ui, sans-serif;
             color: white;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
         }
 
         #canvas-container {
             position: relative;
             width: 100vw; height: 100vh;
             background: #000;
+            touch-action: none;
         }
 
         #input-video { display: none; }
 
-        /* 胶片颗粒噪点 */
         .noise-overlay {
             position: absolute;
             top: 0; left: 0; width: 100%; height: 100%;
@@ -37,28 +40,33 @@
 
         .ui-overlay {
             position: absolute;
-            padding: 3rem;
+            padding: 2rem;
             z-index: 60;
             pointer-events: none;
             width: 100%; height: 100%;
         }
 
         #ecosystem-index { 
-            font-size: 5rem; 
+            font-size: 3rem; 
             font-weight: 100; 
-            letter-spacing: -4px;
+            letter-spacing: -2px;
             font-variant-numeric: tabular-nums;
             line-height: 0.8;
             color: #fff;
         }
 
+        @media (min-width: 768px) {
+            #ecosystem-index { font-size: 5rem; }
+            .ui-overlay { padding: 3rem; }
+        }
+
         .controls {
             pointer-events: auto;
             position: absolute;
-            bottom: 3rem; left: 3rem;
+            bottom: 2rem; left: 2rem;
             background: rgba(255, 255, 255, 0.02);
             backdrop-filter: blur(30px);
-            padding: 1.5rem;
+            padding: 1rem;
             border: 1px solid rgba(255, 255, 255, 0.1);
         }
 
@@ -81,6 +89,7 @@
             align-items: center;
             z-index: 200;
             transition: opacity 1s;
+            color: white;
         }
     </style>
 </head>
@@ -88,8 +97,8 @@
 
 <div id="loading" class="loading-screen">
     <div class="text-center">
-        <div class="text-4xl font-thin tracking-widest mb-4">CORE MORPHING</div>
-        <div class="text-[9px] tracking-[0.6em] opacity-30 uppercase">Calibrating Pulmonary Dynamics v8.2</div>
+        <div class="text-3xl font-thin tracking-widest mb-4 uppercase">Color Sequencing</div>
+        <div class="text-[9px] tracking-[0.6em] opacity-30 uppercase">Preventing Chromatic Duplication v10.0</div>
     </div>
 </div>
 
@@ -97,28 +106,28 @@
     <div id="panic-flash"></div>
     <div class="noise-overlay"></div>
     <canvas id="mainCanvas"></canvas>
-    <video id="input-video"></video>
+    <video id="input-video" playsinline></video>
     
     <div class="ui-overlay flex flex-col justify-between">
         <div>
-            <h1 class="text-3xl font-thin tracking-tighter inline-block italic text-white uppercase">Atmospheric Pulsation <span class="opacity-20">// 呼吸演化</span></h1>
-            <p class="mt-4 text-[9px] uppercase tracking-[0.5em] opacity-30 leading-relaxed text-white">
-                Core Morphing during Extinction Events
-                <br>Persistent Pure Black Environment v8.2
+            <h1 class="text-xl md:text-3xl font-thin tracking-tighter inline-block italic text-white uppercase tracking-widest">Chromatic Flow <span class="opacity-20">// 色彩无重演版</span></h1>
+            <p class="mt-2 md:mt-4 text-[8px] md:text-[9px] uppercase tracking-[0.5em] opacity-30 leading-relaxed text-white">
+                Ensuring unique genetic patterns per creature
+                <br>Persistent Void Environment
             </p>
         </div>
 
         <div class="status-bar text-right">
             <div id="ecosystem-index">0.00</div>
-            <div class="text-[9px] uppercase tracking-[0.6em] opacity-20 mt-3 text-white">Symmetric Rythm: Locked</div>
-            <div class="w-72 h-px bg-white/10 mt-5 ml-auto relative">
+            <div class="text-[9px] uppercase tracking-[0.6em] opacity-20 mt-3 text-white">Biological Variance</div>
+            <div class="w-48 md:w-72 h-px bg-white/10 mt-5 ml-auto relative">
                 <div id="motion-bar" class="h-full bg-white transition-all duration-75" style="width: 0%"></div>
             </div>
         </div>
 
         <div class="controls flex flex-col gap-1">
-            <div id="last-animal" class="text-2xl font-thin tracking-widest text-white uppercase italic">Active</div>
-            <div class="mt-2 text-[8px] opacity-20 tracking-[0.4em] uppercase text-white">Vision Sensor Mapping: ON</div>
+            <div id="last-animal" class="text-lg md:text-2xl font-thin tracking-widest text-white uppercase italic">Active</div>
+            <div class="mt-1 text-[8px] opacity-20 tracking-[0.4em] uppercase text-white">Unique Color Logic: Enabled</div>
         </div>
     </div>
 </div>
@@ -145,15 +154,14 @@
     let velocity = 0;
     let isPanic = false;
     const VELOCITY_THRESHOLD = 0.088;
-    const BASE_RADIUS = 230;
+    const BASE_RADIUS = 180; 
 
-    // 核心动画变量
-    let morphFactor = 0; // 0 = 圆形, 1 = 极端椭圆
+    let morphFactor = 0; 
     let breathingPulse = 1;
 
-    /**
-     * 全部 7 组色彩基因
-     */
+    // 追踪上一个颜色组索引
+    let lastGroupIndex = -1;
+
     const colorGroups = [
         ["#FEF304", "#FF7A68", "#F960C5", "#013BF7"], 
         ["#FECB55", "#F1F4F1", "#9DFCBC", "#0371FB"], 
@@ -171,7 +179,6 @@
             this.radius = radius; 
             this.localPoints = localPoints;
             this.analysis = this.analyzeGeometry();
-
             this.angularVelocity = (Math.random() - 0.5) * 0.009;
             this.phase = Math.random() * Math.PI;
             this.isFleeing = false;
@@ -208,7 +215,6 @@
 
         update() {
             if (this.scale < 1) { this.scale += 0.04; this.opacity += 0.04; }
-
             if (isPanic || this.isFleeing) {
                 this.isFleeing = true;
                 this.angularVelocity *= 1.15; 
@@ -217,9 +223,9 @@
             } else {
                 this.angle += this.angularVelocity;
                 const distToUser = Math.hypot(cx + this.radius * Math.cos(this.angle) - userPos.x, cy + this.radius * Math.sin(this.angle) - userPos.y);
-                if (distToUser < 280) {
+                if (distToUser < 200) {
                     const uAngle = Math.atan2(userPos.y-cy, userPos.x-cx);
-                    const push = (280 - distToUser) * 0.00025;
+                    const push = (200 - distToUser) * 0.0003;
                     this.angle += (this.angle > uAngle ? push : -push);
                 }
                 this.angularVelocity *= 0.992;
@@ -232,8 +238,6 @@
             if (this.opacity <= 0) return;
             const x = cx + this.radius * Math.cos(this.angle);
             const y = cy + this.radius * Math.sin(this.angle);
-
-            // 1. 弥散主体
             ctx.save();
             ctx.translate(x, y);
             ctx.rotate(this.angle + Math.PI / 2);
@@ -242,22 +246,17 @@
             
             ctx.filter = `blur(${12 * this.scale}px)`;
             ctx.globalAlpha = this.opacity * 0.85;
-
             const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, this.analysis.bodySize * 1.6);
             this.colors.forEach((color, i) => {
                 const stop = 1 - (i / (this.colors.length - 1));
                 grad.addColorStop(stop, color);
             });
-
             ctx.fillStyle = grad;
             ctx.beginPath();
             ctx.moveTo(this.localPoints[0].x, this.localPoints[0].y);
             this.localPoints.forEach(p => ctx.lineTo(p.x, p.y));
-            ctx.closePath();
-            ctx.fill();
-            ctx.restore();
+            ctx.closePath(); ctx.fill(); ctx.restore();
 
-            // 2. 弥散纹理
             ctx.save();
             ctx.translate(x, y);
             ctx.rotate(this.angle + Math.PI / 2);
@@ -267,9 +266,7 @@
             ctx.beginPath();
             ctx.moveTo(this.localPoints[0].x, this.localPoints[0].y);
             this.localPoints.forEach(p => ctx.lineTo(p.x, p.y));
-            ctx.closePath();
-            ctx.clip();
-
+            ctx.closePath(); ctx.clip();
             this.patterns.forEach(p => {
                 ctx.fillStyle = p.color;
                 if (p.type === 'spot') {
@@ -282,7 +279,6 @@
             });
             ctx.restore();
 
-            // 3. 锐利轮廓与眼睛
             ctx.save();
             ctx.translate(x, y);
             ctx.rotate(this.angle + Math.PI / 2);
@@ -293,9 +289,7 @@
             ctx.beginPath();
             ctx.moveTo(this.localPoints[0].x, this.localPoints[0].y);
             this.localPoints.forEach(p => ctx.lineTo(p.x, p.y));
-            ctx.closePath();
-            ctx.stroke();
-
+            ctx.closePath(); ctx.stroke();
             if (this.animalType) {
                 const { head, eyeSize } = this.analysis;
                 const ep = { x: head.x * 0.75, y: head.y * 0.75 };
@@ -320,6 +314,44 @@
         if (velocity > VELOCITY_THRESHOLD && creatures.length > 0 && !isPanic) purgeAll();
     });
 
+    function onStart(x, y) {
+        isDrawing = true;
+        currentPath = [{ x, y }];
+    }
+
+    function onMove(x, y) {
+        if (!isDrawing) return;
+        const last = currentPath[currentPath.length - 1];
+        if (Math.hypot(x - last.x, y - last.y) > 25) {
+            currentPath.push({ x, y });
+        }
+    }
+
+    async function onEnd() {
+        if (isDrawing && currentPath.length > 2) {
+            let sx=0, sy=0; currentPath.forEach(p=>{sx+=p.x; sy+=p.y});
+            const mx = sx/currentPath.length, my = sy/currentPath.length;
+            const angle = Math.atan2(my - cy, mx - cx);
+            const localPoints = currentPath.map(p => ({ x: p.x - mx, y: p.y - my }));
+            
+            // 核心改进：选择与上一个不同的颜色组
+            let groupIndex;
+            do {
+                groupIndex = Math.floor(Math.random() * colorGroups.length);
+            } while (groupIndex === lastGroupIndex);
+            lastGroupIndex = groupIndex;
+            const chosenGroup = colorGroups[groupIndex];
+
+            const c = new Creature(angle, (width < 768 ? 160 : BASE_RADIUS) + ecosystemIndex * 35, chosenGroup, localPoints);
+            creatures.push(c);
+            ecosystemIndex += 0.05;
+            const snap = captureLocal(currentPath);
+            recognizeAnimal(snap).then(res => { c.animalType = res; lastAnimalDisplay.innerText = res; });
+        }
+        isDrawing = false;
+        currentPath = [];
+    }
+
     function init() {
         width = window.innerWidth; height = window.innerHeight;
         cx = width / 2; cy = height / 2;
@@ -331,28 +363,12 @@
             canvas.width = width; canvas.height = height;
         });
 
-        canvas.addEventListener('mousedown', (e) => { isDrawing = true; currentPath = [{ x: e.clientX, y: e.clientY }]; });
-        canvas.addEventListener('mousemove', (e) => {
-            if (!isDrawing) return;
-            const last = currentPath[currentPath.length - 1];
-            if (Math.hypot(e.clientX - last.x, e.clientY - last.y) > 25) currentPath.push({ x: e.clientX, y: e.clientY });
-        });
-
-        canvas.addEventListener('mouseup', async () => {
-            if (isDrawing && currentPath.length > 2) {
-                let sx=0, sy=0; currentPath.forEach(p=>{sx+=p.x; sy+=p.y});
-                const mx = sx/currentPath.length, my = sy/currentPath.length;
-                const angle = Math.atan2(my - cy, mx - cx);
-                const localPoints = currentPath.map(p => ({ x: p.x - mx, y: p.y - my }));
-                const chosenGroup = colorGroups[Math.floor(Math.random() * colorGroups.length)];
-                const c = new Creature(angle, BASE_RADIUS + ecosystemIndex * 35, chosenGroup, localPoints);
-                creatures.push(c);
-                ecosystemIndex += 0.05;
-                const snap = captureLocal(currentPath);
-                recognizeAnimal(snap).then(res => { c.animalType = res; lastAnimalDisplay.innerText = res; });
-            }
-            isDrawing = false; currentPath = [];
-        });
+        canvas.addEventListener('mousedown', (e) => onStart(e.clientX, e.clientY));
+        canvas.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+        canvas.addEventListener('mouseup', onEnd);
+        canvas.addEventListener('touchstart', (e) => { const t = e.touches[0]; onStart(t.clientX, t.clientY); }, { passive: false });
+        canvas.addEventListener('touchmove', (e) => { e.preventDefault(); const t = e.touches[0]; onMove(t.clientX, t.clientY); }, { passive: false });
+        canvas.addEventListener('touchend', onEnd);
 
         const camera = new Camera(videoElement, { onFrame: async () => { await pose.send({image: videoElement}); }, width: 640, height: 480 });
         camera.start().then(() => { loadingScreen.style.opacity = '0'; setTimeout(() => loadingScreen.style.display = 'none', 1000); });
@@ -363,7 +379,6 @@
         isPanic = true;
         panicFlash.style.opacity = "0.7";
         setTimeout(() => panicFlash.style.opacity = "0", 150);
-        // 逃逸过程中 morphFactor 会在 animate 中自动追踪 isPanic 状态
         setTimeout(() => { creatures = []; ecosystemIndex = 0; isPanic = false; lastAnimalDisplay.innerText = "PURGED"; }, 1500);
     }
 
@@ -391,31 +406,22 @@
     }
 
     function animate() {
-        // 确保背景纯黑
         ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
         ctx.fillRect(0, 0, width, height);
         
-        // 核心动力学更新
-        // 1. 恒定呼吸
         breathingPulse = 1 + Math.sin(Date.now() * 0.002) * 0.04;
-
-        // 2. 形态变形逻辑：
-        // 判定条件：是否有生物正在逃跑 (isFleeing)
         const isAnyFleeing = creatures.some(c => c.isFleeing);
         const targetMorph = isAnyFleeing ? 1 : 0;
-        
-        // 平滑过渡 morphFactor (0 饱满圆, 1 收缩椭圆)
         morphFactor += (targetMorph - morphFactor) * 0.08;
 
         drawEarth();
-
         creatures.forEach(c => { c.update(); c.draw(); });
         creatures = creatures.filter(c => c.opacity > 0);
 
-        if (isDrawing) {
+        if (isDrawing && currentPath.length > 0) {
             ctx.save();
             ctx.shadowBlur = 12; ctx.shadowColor = "rgba(255,255,255,0.6)"; 
-            ctx.strokeStyle = "#fff"; ctx.lineWidth = 1;
+            ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
             ctx.beginPath(); ctx.moveTo(currentPath[0].x, currentPath[0].y);
             currentPath.forEach(p => ctx.lineTo(p.x, p.y)); ctx.stroke();
             ctx.restore();
@@ -425,27 +431,19 @@
     }
 
     function drawEarth() {
-        const r = BASE_RADIUS + ecosystemIndex * 40;
+        const r = (width < 768 ? 140 : BASE_RADIUS) + ecosystemIndex * 40;
         const time = Date.now() * 0.002;
-        
         ctx.save(); 
         ctx.translate(cx, cy);
-
-        // 应用变形：当 morphFactor 为 1 时，横向收缩为 0.55，纵向微扩为 1.05
         const currentScaleX = (1 - (morphFactor * 0.45)) * breathingPulse;
         const currentScaleY = (1 + (morphFactor * 0.05)) * breathingPulse;
         ctx.scale(currentScaleX, currentScaleY);
-        
-        // 核心弥散光晕
         const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.2);
         grad.addColorStop(0, '#013BF7'); 
         grad.addColorStop(0.35, 'rgba(125, 38, 205, 0.15)'); 
         grad.addColorStop(1, 'rgba(0, 0, 0, 0)'); 
-        
         ctx.fillStyle = grad;
         ctx.beginPath(); ctx.arc(0, 0, r * 2.2, 0, Math.PI * 2); ctx.fill();
-        
-        // 锐利动态边缘 (不受 morph 影响的独立抖动感)
         ctx.shadowBlur = 20; ctx.shadowColor = "cyan"; 
         ctx.strokeStyle = "rgba(255,255,255,0.12)";
         ctx.lineWidth = 0.8;
